@@ -64,6 +64,24 @@ export class Qq101ChampionDataController {
     return this._load(undefined, true)
   }
 
+  async loadMayhemChampionTiers(signal: AbortSignal): Promise<Map<number, number>> {
+    if (!this._context.canRequest) {
+      return new Map()
+    }
+
+    const rows = await this._loader.loadMayhemChampions(signal)
+    const tiers = new Map<number, number>()
+
+    for (const row of rows) {
+      const match = /^T(\d+)$/.exec(row.strengthTier)
+      if (match) {
+        tiers.set(row.id, Number(match[1]))
+      }
+    }
+
+    return tiers
+  }
+
   changePreferences(update: Partial<Qq101ChampionDataPreferences>) {
     return this._load(update)
   }

@@ -17,6 +17,11 @@
             : 'border-la-line/20 brightness-75 grayscale'
         "
       />
+      <BenchTierBadge
+        v-if="champion.tier != null"
+        :tier="champion.tier"
+        :muted="champion.availability !== 'available'"
+      />
       <span
         v-if="champion.availability === 'locked'"
         class="bg-la-muted text-la-text pointer-events-none absolute -right-px -bottom-px flex size-3.5 items-center justify-center rounded-sm"
@@ -36,6 +41,7 @@ import { useTranslation } from 'i18next-vue'
 import { NIcon } from 'naive-ui'
 import { computed } from 'vue'
 
+import BenchTierBadge from './BenchTierBadge.vue'
 import BenchTooltip from './BenchTooltip.vue'
 import type { BenchChampionOption } from './types'
 
@@ -46,7 +52,9 @@ const resources = useAkariResourceProvider()
 const { t } = useTranslation()
 
 const label = computed(() => {
-  const name = resources.champions.name(champion.championId)
+  const baseName = resources.champions.name(champion.championId)
+  const name = champion.tier != null ? `${baseName} · T${champion.tier}` : baseName
+
   if (champion.availability === 'available') {
     return name
   }

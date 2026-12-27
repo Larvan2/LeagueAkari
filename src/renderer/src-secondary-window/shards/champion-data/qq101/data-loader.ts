@@ -5,6 +5,7 @@ import type { Qq101ChampionDataPreferences } from '@shared/types/champion-data'
 import QuickLRU from 'quick-lru'
 
 import type {
+  MayhemChampionRankData,
   MayhemRankData,
   Qq101ChampionDataOverview,
   Qq101MayhemBoard,
@@ -70,6 +71,15 @@ export class Qq101ChampionDataLoader {
 
   get mayhem() {
     return this._api.mayhem
+  }
+
+  async loadMayhemChampions(signal: AbortSignal): Promise<MayhemChampionRankData[]> {
+    const { patch } = await this.resolveMayhemPatch(signal)
+    signal.throwIfAborted()
+
+    const rows = await this._loadBoard({ board: 'champions' }, patch, signal)
+
+    return rows as MayhemChampionRankData[]
   }
 
   async resolveMayhemPatch(signal: AbortSignal, selected?: string | null) {

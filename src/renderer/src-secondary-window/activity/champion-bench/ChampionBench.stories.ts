@@ -10,26 +10,36 @@ import type { BenchChampionOption } from './types'
 
 function option(
   championId: number,
-  availability: BenchChampionOption['availability'] = 'available'
+  availability: BenchChampionOption['availability'] = 'available',
+  tier: number | null = null
 ): BenchChampionOption {
-  return { championId, availability }
+  return { championId, availability, tier }
 }
 
 const champions = [
-  option(22),
-  option(99),
-  option(81),
-  option(103),
-  option(54, 'waiting'),
-  option(53),
-  option(202),
-  option(117, 'locked'),
-  option(161),
-  option(412)
+  option(22, 'available', 0),
+  option(99, 'available', 1),
+  option(81, 'available', 2),
+  option(103, 'available', 1),
+  option(54, 'waiting', 3),
+  option(53, 'available', 4),
+  option(202, 'available', 0),
+  option(117, 'locked', 2),
+  option(161, 'available', 5),
+  option(412, 'available', null)
 ]
 
-const personalChoices = [option(89), option(267), option(254)]
-const overflowBench = [...champions, option(64), option(1), option(86)]
+const personalChoices = [
+  option(89, 'available', 0),
+  option(267, 'available', 1),
+  option(254, 'available', 3)
+]
+const overflowBench = [
+  ...champions,
+  option(64, 'available', 2),
+  option(1, 'available', 1),
+  option(86, 'available', 4)
+]
 
 const meta = {
   id: 'secondary-window-activity-champion-bench',
@@ -38,6 +48,7 @@ const meta = {
   parameters: { akariStoryPanelMaxWidth: 530 },
   args: {
     currentChampionId: 157,
+    currentChampionTier: 2,
     champions,
     subset: [],
     onSelect: fn()
@@ -63,26 +74,36 @@ const meta = {
             return
           }
 
-          if (args.subset.some((champion) => champion.championId === championId)) {
+          const pickedFromSubset = args.subset.find(
+            (champion) => champion.championId === championId
+          )
+          if (pickedFromSubset) {
             const unchosen = args.subset.filter((champion) => champion.championId !== championId)
 
             updateArgs({
               currentChampionId: championId,
+              currentChampionTier: pickedFromSubset.tier ?? null,
               subset: [],
               champions: [...args.champions, ...unchosen]
             })
             return
           }
 
+          const pickedFromBench = args.champions.find(
+            (champion) => champion.championId === championId
+          )
           const previous = args.currentChampionId
+          const previousTier = args.currentChampionTier ?? null
+
           updateArgs({
             currentChampionId: championId,
+            currentChampionTier: pickedFromBench?.tier ?? null,
             champions: args.champions.flatMap((champion) => {
               if (champion.championId !== championId) {
                 return [champion]
               }
 
-              return previous === null ? [] : [option(previous)]
+              return previous === null ? [] : [option(previous, 'available', previousTier)]
             })
           })
         }
@@ -103,19 +124,30 @@ export const FullBench: Story = { name: '完整备战席' }
 export const SlowSelection: Story = {
   name: '换英雄 · 慢请求',
   parameters: { selectionDelay: 900 },
-  args: { currentChampionId: null, champions: [], subset: personalChoices }
+  args: {
+    currentChampionId: null,
+    currentChampionTier: null,
+    champions: [],
+    subset: personalChoices
+  }
 }
 
 export const OpeningHand: Story = {
   name: '开局手牌',
-  args: { currentChampionId: null, champions: [], subset: personalChoices }
+  args: {
+    currentChampionId: null,
+    currentChampionTier: null,
+    champions: [],
+    subset: personalChoices
+  }
 }
 
 export const PersonalChoices: Story = {
   name: '手牌与公共备战席',
   args: {
     currentChampionId: null,
-    champions: [option(22, 'waiting'), option(99, 'waiting'), option(117, 'locked')],
+    currentChampionTier: null,
+    champions: [option(22, 'waiting', 0), option(99, 'waiting', 1), option(117, 'locked', 2)],
     subset: personalChoices
   }
 }
@@ -162,7 +194,7 @@ export const HandMotion: Story = {
 
 export const PartialBench: Story = {
   name: '少量备战英雄',
-  args: { currentChampionId: null, champions: champions.slice(0, 4) }
+  args: { currentChampionId: null, currentChampionTier: null, champions: champions.slice(0, 4) }
 }
 
 export const EmptyBench: Story = {

@@ -3,16 +3,20 @@
     <div class="@container mx-auto box-border max-w-120 px-3 py-2">
       <div class="bench-strip">
         <NSpin :show="selecting" :delay="200" :size="16" :aria-busy="selecting">
-          <BenchTooltip
-            :text="currentChampionId ? resources.champions.name(currentChampionId) : undefined"
-          >
-            <ChampionIcon
-              :champion-id="currentChampionId ?? -1"
-              class="box-border size-(--bench-icon-size) rounded-sm border border-solid"
-              :class="currentChampionId ? 'border-la-link' : 'border-la-line/20'"
-              role="img"
-              :aria-label="t('activity.championBench.current')"
-            />
+          <BenchTooltip :text="currentLabel">
+            <div class="relative size-(--bench-icon-size)">
+              <ChampionIcon
+                :champion-id="currentChampionId ?? -1"
+                class="box-border size-full rounded-sm border border-solid"
+                :class="currentChampionId ? 'border-la-link' : 'border-la-line/20'"
+                role="img"
+                :aria-label="t('activity.championBench.current')"
+              />
+              <BenchTierBadge
+                v-if="currentChampionId && currentChampionTier != null"
+                :tier="currentChampionTier"
+              />
+            </div>
           </BenchTooltip>
         </NSpin>
 
@@ -44,13 +48,16 @@ import ChampionIcon from '@renderer-shared/components/widgets/ChampionIcon.vue'
 import { useAkariResourceProvider } from '@renderer-shared/providers/akari-resource'
 import { useTranslation } from 'i18next-vue'
 import { NSpin } from 'naive-ui'
+import { computed } from 'vue'
 
 import BenchChampionPool from './BenchChampionPool.vue'
+import BenchTierBadge from './BenchTierBadge.vue'
 import BenchTooltip from './BenchTooltip.vue'
 import type { BenchChampionOption } from './types'
 
-defineProps<{
+const props = defineProps<{
   currentChampionId: number | null
+  currentChampionTier?: number | null
   champions: readonly BenchChampionOption[]
   subset: readonly BenchChampionOption[]
   selecting?: boolean
@@ -62,6 +69,16 @@ const emit = defineEmits<{
 
 const { t } = useTranslation()
 const resources = useAkariResourceProvider()
+
+const currentLabel = computed(() => {
+  if (!props.currentChampionId) {
+    return undefined
+  }
+
+  const name = resources.champions.name(props.currentChampionId)
+
+  return props.currentChampionTier != null ? `${name} · T${props.currentChampionTier}` : name
+})
 </script>
 
 <style scoped>

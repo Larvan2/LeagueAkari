@@ -35,6 +35,7 @@ export type Qq101RankedOverviewData = Qq101AkariData<'ranked'>
 export type Qq101ClassicOverviewData = Qq101AkariData<'classic'>
 
 type MayhemData<K extends keyof MayhemDataSource> = Awaited<ReturnType<MayhemDataSource[K]>>
+export type MayhemChampionRankData = MayhemData<'champions'>[number]
 export type MayhemRankData = MayhemData<'champions' | 'items' | 'augments'>[number]
 export type MayhemRank = MayhemRankData & {
   change: number | null

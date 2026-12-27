@@ -1,7 +1,8 @@
 <template>
   <ChampionBench
-    v-if="session?.benchEnabled"
-    :current-champion-id="lcs.champSelect.currentChampion || null"
+    v-if="benchEnabled"
+    :current-champion-id="currentChampionId"
+    :current-champion-tier="currentChampionTier"
     :champions="champions"
     :subset="personalChampions"
     :selecting="isSelecting"
@@ -21,6 +22,7 @@ import { computed, ref } from 'vue'
 
 import ChampionBench from './ChampionBench.vue'
 import type { BenchChampionOption } from './types'
+import { useBenchTiers } from './use-bench-tiers'
 
 const { t } = useTranslation()
 const message = useMessage()
@@ -33,8 +35,16 @@ const logger = useInstance(LoggerRenderer)
 const isSelecting = ref(false)
 
 const session = computed(() => lcs.champSelect.session)
+const benchEnabled = computed(() => Boolean(session.value?.benchEnabled))
 const phase = computed(() => session.value?.timer.phase)
 const subset = computed(() => lcs.lobbyTeamBuilder.champSelect.subsetChampionList)
+
+const tiers = useBenchTiers(benchEnabled)
+
+const currentChampionId = computed(() => lcs.champSelect.currentChampion || null)
+const currentChampionTier = computed(() =>
+  currentChampionId.value ? (tiers.value.get(currentChampionId.value) ?? null) : null
+)
 
 const pendingCardPick = computed(() => {
   const current = session.value
@@ -77,7 +87,8 @@ const availability = (championId: number): BenchChampionOption['availability'] =
 
 const toOption = (championId: number): BenchChampionOption => ({
   championId,
-  availability: availability(championId)
+  availability: availability(championId),
+  tier: tiers.value.get(championId) ?? null
 })
 
 const personalIds = computed(() => (pendingCardPick.value ? subset.value : []))

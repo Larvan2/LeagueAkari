@@ -104,6 +104,38 @@ function setup() {
     getArenaChampions: vi.fn(async () => ({
       data: { data: [], meta: { version: '16.18', cached_at: '' } }
     })),
+    getAramChampions: vi.fn(async () => ({
+      data: {
+        data: [
+          {
+            id: 22,
+            is_rotation: false,
+            is_rip: false,
+            average_stats: {
+              play: 100,
+              win_rate: 0.55,
+              pick_rate: 0.1,
+              ban_rate: 0,
+              kda: 3,
+              tier: 0,
+              rank: 1,
+              tier_data: { tier: 0, rank: 1, rank_prev: null, rank_prev_patch: null }
+            },
+            positions: null,
+            roles: []
+          },
+          {
+            id: 99,
+            is_rotation: false,
+            is_rip: false,
+            average_stats: null,
+            positions: null,
+            roles: []
+          }
+        ],
+        meta: { version: '16.18', cached_at: '', match_count: 100, analyzed_at: '' }
+      }
+    })),
     getAramMayhemTiers: vi.fn(async () => ({
       data: { data: [{ id: 99, champion_id: 1, rank: 1, tier: 0 }] }
     })),
@@ -973,5 +1005,26 @@ describe('OP.GG projection contracts', () => {
       win: 0,
       loss: 0
     })
+  })
+
+  it('loads ARAM and ARAM Mayhem mode tiers and reuses cached overviews', async () => {
+    const { controller, api, enableWindow } = setup()
+
+    await expect(controller.loadModeTiers('aram', new AbortController().signal)).resolves.toEqual(
+      new Map()
+    )
+
+    await enableWindow()
+
+    const aramTiers = await controller.loadModeTiers('aram', new AbortController().signal)
+    expect(aramTiers).toEqual(new Map([[22, 0]]))
+
+    const cachedAramTiers = await controller.loadModeTiers('aram', new AbortController().signal)
+    expect(cachedAramTiers).toEqual(new Map([[22, 0]]))
+    expect(api.getAramChampions).toHaveBeenCalledOnce()
+
+    const mayhemTiers = await controller.loadModeTiers('aram_mayhem', new AbortController().signal)
+    expect(mayhemTiers).toEqual(new Map([[1, 0]]))
+    expect(api.getAramMayhemTiers).toHaveBeenCalledOnce()
   })
 })

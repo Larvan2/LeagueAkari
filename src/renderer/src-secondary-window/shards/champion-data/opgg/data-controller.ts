@@ -453,6 +453,47 @@ export class OpggChampionDataController {
     return this._request(id, true)
   }
 
+  async loadModeTiers(
+    mode: 'aram' | 'aram_mayhem' | 'urf',
+    signal: AbortSignal
+  ): Promise<Map<number, number>> {
+    if (!this._enabled()) {
+      return new Map()
+    }
+
+    const query: OpggChampionDataQuery = {
+      championId: null,
+      mode,
+      position: 'all',
+      version: null,
+      ...this._context.settings.automation.opgg
+    }
+
+    const { overview } = await this._resolveOverview(query, false, signal)
+    const tiers = new Map<number, number>()
+
+    if (overview.mode === 'aram_mayhem') {
+      for (const item of overview.response.data) {
+        if (Number.isInteger(item.tier) && item.tier >= 0) {
+          tiers.set(item.champion_id, item.tier)
+        }
+      }
+
+      return tiers
+    }
+
+    if (overview.mode === 'aram' || overview.mode === 'urf') {
+      for (const item of overview.response.data) {
+        const tier = item.average_stats?.tier
+        if (tier != null && Number.isInteger(tier) && tier >= 0) {
+          tiers.set(item.id, tier)
+        }
+      }
+    }
+
+    return tiers
+  }
+
   private async _request(id: number | null, force = false): Promise<boolean> {
     const page = this._page(id)
     if (!this._enabled() || !page) {
@@ -486,8 +527,7 @@ export class OpggChampionDataController {
     return request.catch(() => false)
   }
 
-  private async _loadPage(
-    id: number | null,
+  private async _resolveOverview(
     query: OpggChampionDataQuery,
     refreshOverview: boolean,
     signal: AbortSignal
@@ -506,6 +546,21 @@ export class OpggChampionDataController {
         this._overviews.delete(this._overviews.keys().next().value!)
       }
     }
+
+    return { target, versions, overview }
+  }
+
+  private async _loadPage(
+    id: number | null,
+    query: OpggChampionDataQuery,
+    refreshOverview: boolean,
+    signal: AbortSignal
+  ) {
+    const { target, versions, overview } = await this._resolveOverview(
+      query,
+      refreshOverview,
+      signal
+    )
 
     const version = target.mode === 'aram_mayhem' ? null : target.version
     const patch = {

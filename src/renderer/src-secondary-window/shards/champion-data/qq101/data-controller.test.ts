@@ -47,7 +47,7 @@ function setup() {
     { setRunes: vi.fn() }
   )
 
-  return { store, state, getPatches, loadOverview, loadClassicLanes, call, controller }
+  return { store, state, getPatches, loader, loadOverview, loadClassicLanes, call, controller }
 }
 
 const result: Qq101ChampionDataOverview = {
@@ -248,5 +248,28 @@ describe('QQ101 ranking requests', () => {
     await controller.refresh()
     expect(loadOverview.mock.lastCall?.[0].tier).toBe(26)
     expect(state.error).toBeNull()
+  })
+
+  it('loads ARAM Mayhem champion tiers and skips invalid tier labels', async () => {
+    const { store, loader, controller } = setup()
+    const loadMayhemChampions = vi.spyOn(loader, 'loadMayhemChampions').mockResolvedValue([
+      { id: 103, rank: 1, strengthTier: 'T0', winRate: 0.56, wins: 100, pickRate: 0.1 },
+      { id: 22, rank: 2, strengthTier: 'T2', winRate: 0.51, wins: 80, pickRate: 0.08 },
+      { id: 99, rank: 3, strengthTier: 'unknown', winRate: 0.48, wins: 50, pickRate: 0.05 }
+    ])
+
+    const tiers = await controller.loadMayhemChampionTiers(new AbortController().signal)
+    expect(tiers).toEqual(
+      new Map([
+        [103, 0],
+        [22, 2]
+      ])
+    )
+    expect(loadMayhemChampions).toHaveBeenCalledOnce()
+
+    store.qq101.enabled = false
+    await expect(controller.loadMayhemChampionTiers(new AbortController().signal)).resolves.toEqual(
+      new Map()
+    )
   })
 })
